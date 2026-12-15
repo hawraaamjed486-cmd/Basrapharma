@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0A84FF" />
+  <title>صيدلة البصرة — Basra Pharma</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-blue: #0A84FF;
+      --bg-blue-dark: #0066CC;
+      --pink-bubble: #FFD6E7;
+      --sky-bubble: #D8F0FF;
+      --card-white: rgba(255, 255, 255, 0.94);
+      --text-dark: #111827;
+      --text-muted: #4B5563;
+      --accent-green: #16A34A;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0A84FF 0%, #38BDF8 100%);
+      min-height: 100vh;
+      color: var(--text-dark);
+      padding-bottom: 88px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(10, 132, 255, 0.92);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .app-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .role-badge {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .daily-note {
+      background: var(--pink-bubble);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .daily-note strong {
+      display: block;
+      font-size: 0.85rem;
+      color: #9D174D;
+      margin-bottom: 3px;
+    }
+
+    .card {
+      background: var(--card-white);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .bubble-sky {
+      background: var(--sky-bubble);
+      border-radius: 18px 18px 4px 18px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .bubble-pink {
+      background: var(--pink-bubble);
+      border-radius: 18px 18px 18px 4px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.95rem;
+      border-radius: 14px;
+      border: 1px solid #D1D5DB;
+      padding: 11px 13px;
+      margin-top: 8px;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    button {
+      background: var(--bg-blue);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #E5E7EB;
+      color: var(--text-dark);
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      margin-top: 0;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid #E5E7EB;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 0;
+      border: none;
+      margin: 0;
+      padding: 10px 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .nav-btn.active {
+      color: var(--bg-blue);
+      background: rgba(10, 132, 255, 0.08);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-title">صيدلة البصرة</h1>
+    <span id="userBadge" class="role-badge">بوابة التحقق</span>
+  </header>
+
+  <main class="container">
+    <!-- Daily Note -->
+    <section id="dailyNoteBox" class="daily-note hidden">
+      <div>
+        <strong>ملاحظة اليوم الصيدلانية</strong>
+        <span id="dailyNoteText">جاري تحميل ملاحظة اليوم...</span>
+      </div>
+      <button class="secondary" onclick="promptNewNote()">تحديث</button>
+    </section>
+
+    <!-- Identity Gate -->
+    <section id="gateView" class="card">
+      <h2 style="margin-top:0;">التحقق من الهوية المهنية</h2>
+      <p class="meta">أدخلي بياناتكِ للوصول إلى الأقسام التعليمية والتجارية لمجتمع البصرة الصيدلاني.</p>
+
+      <label>الصفة المهنية</label>
+      <select id="gateRole">
+        <option value="طالب صيدلة">طالب صيدلة</option>
+        <option value="صيدلي">صيدلي</option>
+        <option value="مذخر / موزع">مذخر / موزع</option>
+      </select>
+
+      <label>الاسم الثلاثي</label>
+      <input id="gateName" type="text" placeholder="مثال: حوراء أمجد" />
+
+      <label>رقم الهوية / الرقم الجامعي / سجل المذخر</label>
+      <input id="gateId" type="text" placeholder="أدخلي رقم الهوية" />
+
+      <button onclick="verifyMember()">دخول التطبيق</button>
+    </section>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden">
+      <!-- 1. Prescriptions -->
+      <section id="tab-prescriptions" class="card">
+        <h2 style="margin-top:0;">الوصفات الطبية</h2>
+        <div class="bubble-sky">
+          <strong>وصفة شائعة — التهاب اللوزتين البكتيري</strong>
+          <p class="meta">Amoxicillin/Clavulanate 1g مرتين يومياً لمدة 5-7 أيام مع مسكن عند اللزوم، والتأكد من عدم وجود حساسية للبنسلين.</p>
+        </div>
+        <div class="bubble-pink">
+          <strong>تنبيه دوائي</strong>
+          <p class="meta">تأكدي دائماً من الجرعة حسب العمر والوزن والوظائف الكلوية قبل الصرف.</p>
+        </div>
+      </section>
+
+      <!-- 2. Ads / Partnerships -->
+      <section id="tab-ads" class="card hidden">
+        <h2 style="margin-top:0;">الإعلانات والشراكات</h2>
+        <input id="adPartner" type="text" placeholder="اسم المذخر أو الجهة الشريكة" />
+        <input id="adDrug" type="text" placeholder="اسم الدواء أو العرض التجاري" />
+        <textarea id="adNotes" placeholder="تفاصيل التجهيز أو الخصم أو للتواصل..."></textarea>
+        <button onclick="addAd()">نشر إعلان / شراكة</button>
+        <div id="adsList" style="margin-top:14px;"></div>
+      </section>
+
+      <!-- 3. Q&A -->
+      <section id="tab-qa" class="card hidden">
+        <h2 style="margin-top:0;">الأسئلة والأجوبة</h2>
+        <textarea id="qaQuestion" placeholder="اكتبي سؤالكِ الصيدلاني أو الاستفسار هنا..."></textarea>
+        <button onclick="addQuestion()">إرسال السؤال</button>
+        <div id="qaList" style="margin-top:14px;"></div>
+      </section>
+
+      <!-- 4. Clinical Cases -->
+      <section id="tab-cases" class="card hidden">
+        <h2 style="margin-top:0;">الحالات السريرية</h2>
+        <div class="bubble-sky">
+          <strong>حالة 1: مراجعة وصفة مزمنة</strong>
+          <p class="meta">مريض يراجع بصورة منتظمة لصرف دواء ضغط وسكر؛ يُنصح بمراجعة الالتزام بالجرعات ومراقبة الأعراض الجانبية.</p>
+        </div>
+        <div class="bubble-pink">
+          <strong>حالة 2: تداخل دوائي محتمل</strong>
+          <p class="meta">تحققي من التفاعلات بين الأدوية الموصوفة والمكملات أو المسكنات قبل إتمام الصرف.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="nav-btn active" data-tab="tab-prescriptions" onclick="
